@@ -1,0 +1,4 @@
+company,title,location,work_mode,experience,skills,application_link,recruiter_email,expiration_date
+Acme Tech,React Developer,Pune,hybrid,2-4 years,React; TypeScript; REST APIs,https://example.com/careers/react,,31/12/2026
+Beta Corp,Python Developer,Bengaluru,remote,3+ years,Python; FastAPI; SQL,https://example.com/careers/python,hr@beta.example,
+Gamma Labs,DevOps Engineer,Hyderabad,onsite,,Azure; Docker,,,
