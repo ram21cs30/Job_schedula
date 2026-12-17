@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: job-schedular
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: TIMEZONE
+        value: Asia/Kolkata
+      - key: DATABASE_URL
+        value: sqlite:///data/app.db
+
+      # Pick the free AI provider you set up in Settings > AI model (ollama will not
+      # work here; Render has no GPU/Ollama server). Leave as groq if that is what you chose.
+      - key: AI_PROVIDER
+        value: groq
+
+      # Secrets: fill these in the Render dashboard after the first deploy, not here.
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false
+      - key: DASHBOARD_PASSWORD
+        sync: false
+
+      - key: LINKEDIN_CLIENT_ID
+        sync: false
+      - key: LINKEDIN_CLIENT_SECRET
+        sync: false
+      - key: LINKEDIN_REDIRECT_URI
+        sync: false # https://<your-service>.onrender.com/auth/linkedin/callback
+
+      - key: CANVA_CLIENT_ID
+        sync: false
+      - key: CANVA_CLIENT_SECRET
+        sync: false
+      - key: CANVA_REDIRECT_URI
+        sync: false # https://<your-service>.onrender.com/auth/canva/callback
+
+      - key: META_ACCESS_TOKEN
+        sync: false
+
+      # The Groq/Gemini/OpenRouter API key itself is NOT an env var: add it from
+      # Settings > AI model in the dashboard after the first deploy.
