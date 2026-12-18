@@ -10,8 +10,11 @@ services:
         value: production
       - key: TIMEZONE
         value: Asia/Kolkata
+      # SQLite is not persistent on Render's free tier (filesystem resets on every
+      # deploy). Set this in the Render dashboard to a free Postgres URL (e.g. from
+      # neon.tech) instead, so data survives redeploys.
       - key: DATABASE_URL
-        value: sqlite:///data/app.db
+        sync: false
 
       # Pick the free AI provider you set up in Settings > AI model (ollama will not
       # work here; Render has no GPU/Ollama server). Leave as groq if that is what you chose.
