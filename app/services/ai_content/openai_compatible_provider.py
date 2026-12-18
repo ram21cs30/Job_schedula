@@ -16,7 +16,7 @@ class OpenAICompatibleProvider(AIProvider):
         api_key: str,
         model: str,
         timeout: float = 120.0,
-        max_tokens: int = 450,
+        max_tokens: int = 900,
         temperature: float = 0.7,
         label: str = "The AI provider",
     ) -> None:
@@ -60,9 +60,13 @@ class OpenAICompatibleProvider(AIProvider):
             ) from exc
 
         try:
-            text = response.json()["choices"][0]["message"]["content"].strip()
+            content = response.json()["choices"][0]["message"]["content"]
         except (KeyError, IndexError, ValueError) as exc:
             raise AIProviderError(f"{self.label} returned an answer we could not read.") from exc
+        text = (content or "").strip()
         if not text:
-            raise AIProviderError(f"{self.label} returned an empty answer.")
+            raise AIProviderError(
+                f"{self.label} returned an empty answer (model '{self.model}' may have run out of "
+                "tokens thinking). Try again, or pick a different free model in Settings."
+            )
         return text
