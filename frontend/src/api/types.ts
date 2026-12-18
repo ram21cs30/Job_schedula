@@ -368,8 +368,7 @@ export interface CanvaState {
   connected: boolean
   expired: boolean
   has_refresh_token: boolean
-  brand_template_id: string | null
-  brand_template_name: string | null
+  brand_templates: { template_id: string; name: string | null }[]
   scope: string | null
   login_url: string
   can_login: boolean

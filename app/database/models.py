@@ -289,6 +289,17 @@ class AICredential(Base):
     )
 
 
+class CanvaBrandTemplate(Base):
+    """One of several Brand Templates a post image can be autofilled into. One is picked at random per post."""
+
+    __tablename__ = "canva_brand_templates"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    template_id: Mapped[str] = mapped_column(String(50), unique=True)
+    name: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
 class SystemSetting(Base):
     """Key/value settings edited from the dashboard (keywords, schedule, limits ...)."""
 

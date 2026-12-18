@@ -214,8 +214,7 @@ def _canva_state(engine) -> dict:
         "connected": status.connected,
         "expired": status.expired,
         "has_refresh_token": status.has_refresh_token,
-        "brand_template_id": status.brand_template_id,
-        "brand_template_name": status.brand_template_name,
+        "brand_templates": [{"template_id": t.template_id, "name": t.name} for t in status.brand_templates],
         "scope": status.scope,
         "login_url": _canva_login_url(),
         "can_login": canva_oauth.is_configured() and bool(settings.token_encryption_key),
@@ -230,7 +229,14 @@ def canva_status(engine: Engine = Depends(get_engine)):
 @router.post("/canva/brand-template")
 def canva_brand_template(body: BrandTemplateBody, engine: Engine = Depends(get_engine)):
     with get_session(engine) as s:
-        canva_credentials.set_brand_template(s, body.template_id, body.name)
+        canva_credentials.add_brand_template(s, body.template_id, body.name)
+    return _canva_state(engine)
+
+
+@router.delete("/canva/brand-template/{template_id}")
+def canva_remove_brand_template(template_id: str, engine: Engine = Depends(get_engine)):
+    with get_session(engine) as s:
+        canva_credentials.remove_brand_template(s, template_id)
     return _canva_state(engine)
 
 

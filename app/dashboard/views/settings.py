@@ -228,7 +228,7 @@ def _canva_tab() -> None:
         ("App keys in .env", canva_oauth.is_configured()),
         ("Token encryption key in .env", bool(settings.token_encryption_key)),
         ("Logged in to Canva", status.connected),
-        ("Brand Template id saved", bool(status.brand_template_id)),
+        ("Brand Template id saved", bool(status.brand_templates)),
     ]
     for label, ok in rows:
         st.markdown(f"{c.badge('ready' if ok else 'not set', 'ok' if ok else 'warn')} {label}", unsafe_allow_html=True)
@@ -242,19 +242,30 @@ def _canva_tab() -> None:
     )  # fmt: skip
 
     if status.connected:
-        with st.form("canva_template"):
+        if status.brand_templates:
+            st.caption("Saved Brand Templates (one is picked at random for each post):")
+            for t in status.brand_templates:
+                col1, col2 = st.columns([5, 1])
+                col1.write(f"{t.name or t.template_id} ({t.template_id})" if t.name else t.template_id)
+                if col2.button("Remove", key=f"canva_remove_{t.template_id}"):
+                    def remove_template(tid=t.template_id):
+                        with c.db() as s:
+                            canva_credentials.remove_brand_template(s, tid)
+                    if c.act(remove_template, "Removed."):
+                        st.rerun()
+        with st.form("canva_template", clear_on_submit=True):
             template_id = st.text_input(
-                "Brand Template id", status.brand_template_id or "",
+                "Add a Brand Template id",
                 help="From the template's Canva share link, the part after /design/ and before /view or /edit.",
             )
-            template_name = st.text_input("Name (optional, just a label)", status.brand_template_name or "")
-            if st.form_submit_button("Save"):
+            template_name = st.text_input("Name (optional, just a label)")
+            if st.form_submit_button("Add"):
                 def save():
                     with c.db() as s:
-                        canva_credentials.set_brand_template(s, template_id, template_name)
-                if c.act(save, "Brand Template saved."):
+                        canva_credentials.add_brand_template(s, template_id, template_name)
+                if c.act(save, "Brand Template added."):
                     st.rerun()
-        st.caption("Your template needs text placeholders named exactly: title, company, details, brand.")
+        st.caption("Each template needs text placeholders named exactly: title, company, details, brand.")
         sure = st.checkbox("Remove the saved Canva login", key="canva_disconnect_sure")
         if st.button("Disconnect", disabled=not sure, icon=":material/link_off:", key="canva_disconnect"):
             def remove():

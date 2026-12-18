@@ -61,13 +61,14 @@ def _image_prompt(card: cards.Card) -> str:
     return f"Professional, modern announcement graphic (no readable text, no logos) for {subject}, clean corporate style."
 
 
-def _template_status(session: Session) -> credentials.ConnectionStatus:
+def _pick_template(session: Session) -> str:
     status = credentials.connection_status(session)
     if not status.connected:
         raise _NotAvailable("Not logged in to Canva.")
-    if not status.brand_template_id:
+    template_id = credentials.pick_brand_template_id(session)
+    if not template_id:
         raise _NotAvailable("No Brand Template id saved in Settings > Canva.")
-    return status
+    return template_id
 
 
 def _try_ai_video(session: Session, card: cards.Card, dest: Path, *, video: bool) -> Path:
@@ -75,13 +76,13 @@ def _try_ai_video(session: Session, card: cards.Card, dest: Path, *, video: bool
 
 
 def _try_ai_image(session: Session, card: cards.Card, dest: Path, *, video: bool) -> Path:
-    status = _template_status(session)
+    template_id = _pick_template(session)
     token = credentials.get_access_token(session)
     media_id = mcp_client.generate_image(token, _image_prompt(card))
     data = _card_data(card)
     data["photo"] = {"type": "image", "asset_id": media_id}
     client = CanvaClient(token)
-    design_id = client.autofill(status.brand_template_id, data)
+    design_id = client.autofill(template_id, data)
     urls = client.export(design_id, {"type": "mp4", "quality": "horizontal_1080p"} if video else {"type": "png"})
     if not urls:
         raise CanvaAPIError("Canva export returned no file.")
@@ -89,10 +90,10 @@ def _try_ai_image(session: Session, card: cards.Card, dest: Path, *, video: bool
 
 
 def _try_autofill_template(session: Session, card: cards.Card, dest: Path, *, video: bool) -> Path:
-    status = _template_status(session)
+    template_id = _pick_template(session)
     token = credentials.get_access_token(session)
     client = CanvaClient(token)
-    design_id = client.autofill(status.brand_template_id, _card_data(card))
+    design_id = client.autofill(template_id, _card_data(card))
     fmt = {"type": "mp4", "quality": "horizontal_1080p"} if video else {"type": "png"}
     urls = client.export(design_id, fmt)
     if not urls:

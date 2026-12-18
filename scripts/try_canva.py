@@ -39,7 +39,7 @@ with get_session(engine) as s:
     print("=" * 60)
     print("Canva login status")
     print(f"  connected:           {status.connected}")
-    print(f"  brand_template_id:   {status.brand_template_id}")
+    print(f"  brand_templates:     {[t.template_id for t in status.brand_templates]}")
     print(f"  scope:               {status.scope}")
     print("=" * 60)
 

@@ -1,6 +1,6 @@
-import { Link2Off, LogIn } from 'lucide-react'
+import { Link2Off, LogIn, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { useCanva, useDisconnectCanva, useSaveCanvaTemplate } from '@/api/hooks'
+import { useAddCanvaTemplate, useCanva, useDisconnectCanva, useRemoveCanvaTemplate } from '@/api/hooks'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader } from '@/components/ui/Card'
@@ -20,17 +20,16 @@ function Status({ label, ok }: { label: string; ok: boolean }) {
 
 export function CanvaPanel() {
   const { data, isPending, error, refetch } = useCanva()
-  const save = useSaveCanvaTemplate()
+  const save = useAddCanvaTemplate()
+  const remove = useRemoveCanvaTemplate()
   const disconnect = useDisconnectCanva()
   const toast = useToast()
-  const [templateId, setTemplateId] = useState<string | null>(null)
-  const [name, setName] = useState<string | null>(null)
+  const [templateId, setTemplateId] = useState('')
+  const [name, setName] = useState('')
   const [confirm, setConfirm] = useState(false)
 
   if (isPending) return <LoadingBlock rows={5} />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
-  const templateValue = templateId ?? data.brand_template_id ?? ''
-  const nameValue = name ?? data.brand_template_name ?? ''
 
   return (
     <div className="stack">
@@ -45,7 +44,7 @@ export function CanvaPanel() {
           <Status label="App keys in .env" ok={data.app_keys_set} />
           <Status label="Token encryption key in .env" ok={data.encryption_key_set} />
           <Status label="Logged in to Canva" ok={data.connected} />
-          <Status label="Brand Template id saved" ok={!!data.brand_template_id} />
+          <Status label="Brand Template id saved" ok={data.brand_templates.length > 0} />
         </ul>
         {data.scope && <p className="muted" style={{ marginBottom: 12 }}>Granted permissions: <span className="mono">{data.scope}</span></p>}
         <div className="row">
@@ -62,24 +61,45 @@ export function CanvaPanel() {
 
       {data.connected && (
         <Card>
-          <CardHeader title="Brand Template" />
+          <CardHeader title="Brand Templates">
+            Save several, and one is picked at random for each post, for variety.
+          </CardHeader>
           <div className="stack">
+            {data.brand_templates.length > 0 && (
+              <ul className="stack-sm" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                {data.brand_templates.map((t) => (
+                  <li key={t.template_id} className="row-between">
+                    <span>{t.name ? `${t.name} ` : ''}<span className="mono">{t.template_id}</span></span>
+                    <Button
+                      icon={Trash2}
+                      loading={remove.isPending}
+                      onClick={() => remove.mutate(t.template_id, { onSuccess: () => toast.info('Removed') })}
+                    >
+                      Remove
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <form
               className="row"
               style={{ alignItems: 'flex-end' }}
               onSubmit={(e) => {
                 e.preventDefault()
-                save.mutate({ template_id: templateValue, name: nameValue || undefined }, { onSuccess: () => toast.success('Brand Template saved') })
+                save.mutate(
+                  { template_id: templateId, name: name || undefined },
+                  { onSuccess: () => { toast.success('Brand Template added'); setTemplateId(''); setName('') } },
+                )
               }}
             >
               <Field label="Brand Template id" hint="From the template's Canva share link, the part after /design/ and before /view or /edit.">
-                <Input value={templateValue} onChange={(e) => setTemplateId(e.target.value)} />
+                <Input value={templateId} onChange={(e) => setTemplateId(e.target.value)} />
               </Field>
-              <Field label="Name (optional, just a label)"><Input value={nameValue} onChange={(e) => setName(e.target.value)} /></Field>
-              <Button type="submit" variant="primary" loading={save.isPending} disabled={!templateValue}>Save</Button>
+              <Field label="Name (optional, just a label)"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+              <Button type="submit" variant="primary" loading={save.isPending} disabled={!templateId}>Add</Button>
             </form>
             <FormError error={save.error} />
-            <p className="hint">Your template needs text placeholders named exactly: title, company, details, brand (and optionally an image field named photo).</p>
+            <p className="hint">Each template needs text placeholders named exactly: title, company, details, brand (and optionally an image field named photo).</p>
             <div><Button icon={Link2Off} onClick={() => setConfirm(true)}>Disconnect</Button></div>
           </div>
         </Card>

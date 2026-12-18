@@ -410,7 +410,7 @@ export function useDisconnectLinkedIn() {
 
 export const useCanva = () => useQuery({ queryKey: qk.canva, queryFn: () => api.get<CanvaState>('/api/settings/canva/status') })
 
-export function useSaveCanvaTemplate() {
+export function useAddCanvaTemplate() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (v: { template_id: string; name?: string }) => api.post<CanvaState>('/api/settings/canva/brand-template', v),
@@ -419,6 +419,17 @@ export function useSaveCanvaTemplate() {
       refresh(qc, 'settings')
     },
     meta: { silent: true },
+  })
+}
+
+export function useRemoveCanvaTemplate() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (templateId: string) => api.delete<CanvaState>(`/api/settings/canva/brand-template/${encodeURIComponent(templateId)}`),
+    onSuccess: (state) => {
+      qc.setQueryData(qk.canva, state)
+      refresh(qc, 'settings')
+    },
   })
 }
 

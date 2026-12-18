@@ -1,19 +1,20 @@
 """Store the Canva login encrypted, and hand out a valid access token when needed.
 
-Reuses the generic OAuthCredential table (provider='canva'). The brand_template_id your
-posts are filled into is kept in the same row's organization_id/organization_name columns,
-which other providers use for their own "which account/page" choice.
+Reuses the generic OAuthCredential table (provider='canva'). The Brand Templates posts are
+filled into are kept in their own table (CanvaBrandTemplate): you can save several, and one
+is picked at random per post for variety.
 """
 
 import logging
-from dataclasses import dataclass
+import random
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.database.models import OAuthCredential
+from app.database.models import CanvaBrandTemplate, OAuthCredential
 from app.services.canva import crypto, oauth
 from app.utils.timeutil import as_utc, now_utc
 
@@ -35,8 +36,7 @@ class ConnectionStatus:
     expired: bool = False
     expires_at: datetime | None = None
     has_refresh_token: bool = False
-    brand_template_id: str | None = None
-    brand_template_name: str | None = None
+    brand_templates: list[CanvaBrandTemplate] = field(default_factory=list)
     scope: str | None = None
 
 
@@ -60,21 +60,38 @@ def save_tokens(
     return row
 
 
-def set_brand_template(session: Session, template_id: str, name: str | None = None) -> OAuthCredential:
+def add_brand_template(session: Session, template_id: str, name: str | None = None) -> CanvaBrandTemplate:
     template_id = template_id.strip()
     if not template_id:
         raise ValueError("Paste the Brand Template id (from its Canva share link).")
-    row = get_credential(session)
-    if row is None:
+    if get_credential(session) is None:
         raise NeedsReauthorization("Log in to Canva first.")
-    row.organization_id, row.organization_name = template_id, (name or None)
+    row = session.scalar(select(CanvaBrandTemplate).where(CanvaBrandTemplate.template_id == template_id))
+    if row is None:
+        row = CanvaBrandTemplate(template_id=template_id)
+        session.add(row)
+    row.name = name or None
     session.flush()
     return row
 
 
-def brand_template_id(session: Session) -> str | None:
-    row = get_credential(session)
-    return row.organization_id if row else None
+def remove_brand_template(session: Session, template_id: str) -> bool:
+    row = session.scalar(select(CanvaBrandTemplate).where(CanvaBrandTemplate.template_id == template_id))
+    if row is None:
+        return False
+    session.delete(row)
+    session.flush()
+    return True
+
+
+def list_brand_templates(session: Session) -> list[CanvaBrandTemplate]:
+    return list(session.scalars(select(CanvaBrandTemplate).order_by(CanvaBrandTemplate.id)))
+
+
+def pick_brand_template_id(session: Session) -> str | None:
+    """One saved Brand Template id, chosen at random so repeated posts look different."""
+    templates = list_brand_templates(session)
+    return random.choice(templates).template_id if templates else None
 
 
 def disconnect(session: Session) -> bool:
@@ -99,8 +116,7 @@ def connection_status(session: Session, now: datetime | None = None) -> Connecti
         expired=expired,
         expires_at=expires,
         has_refresh_token=bool(row.refresh_token_enc),
-        brand_template_id=row.organization_id,
-        brand_template_name=row.organization_name,
+        brand_templates=list_brand_templates(session),
         scope=row.scope,
     )
 
