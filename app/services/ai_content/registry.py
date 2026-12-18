@@ -1,4 +1,4 @@
-"""Every AI provider the dashboard can offer. Add a new provider here and in factory.py."""
+"""Every AI provider the dashboard can offer. Add a new provider here and in settings.py."""
 
 from dataclasses import dataclass
 
@@ -42,8 +42,8 @@ PROVIDERS: dict[str, ProviderInfo] = {
         id="openrouter",
         label="OpenRouter (cloud, free models)",
         needs_api_key=True,
-        default_model="meta-llama/llama-3.3-70b-instruct:free",
-        hint="One key, many models. Pick a model whose id ends in ':free' to stay free.",
+        default_model="openrouter/free",
+        hint="One key, many models. 'openrouter/free' auto-picks a free model each request, so it keeps working even when OpenRouter's free lineup changes.",
         docs_url="https://openrouter.ai/keys",
     ),
 }
