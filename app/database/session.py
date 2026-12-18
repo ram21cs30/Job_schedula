@@ -21,6 +21,14 @@ def _enable_sqlite_foreign_keys(dbapi_connection, _record) -> None:
 
 
 def make_engine(url: str) -> Engine:
+    # Force the psycopg2 driver explicitly: a bare "postgresql://" can resolve to
+    # whichever Postgres dialect SQLAlchemy picks by default, and psycopg2-binary
+    # is the only Postgres driver this project installs.
+    if url.startswith("postgres://"):
+        url = "postgresql+psycopg2://" + url.removeprefix("postgres://")
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg2://" + url.removeprefix("postgresql://")
+
     in_memory = url == "sqlite://" or ":memory:" in url
     if url.startswith("sqlite:///") and not in_memory:
         Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
