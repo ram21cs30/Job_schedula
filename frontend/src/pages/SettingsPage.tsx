@@ -6,6 +6,7 @@ import { AutomationPanel } from '@/features/settings/AutomationPanel'
 import { CanvaPanel } from '@/features/settings/CanvaPanel'
 import { DiscoveryPanel } from '@/features/settings/DiscoveryPanel'
 import { LinkedInPanel } from '@/features/settings/LinkedInPanel'
+import { MediaLibraryPanel } from '@/features/settings/MediaLibraryPanel'
 import { MetaPanel } from '@/features/settings/MetaPanel'
 import { MaintenancePanel } from '@/features/settings/MaintenancePanel'
 import { SchedulePanel } from '@/features/settings/SchedulePanel'
@@ -17,6 +18,7 @@ const TABS = [
   { value: 'ai', label: 'AI model' },
   { value: 'linkedin', label: 'LinkedIn' },
   { value: 'canva', label: 'Canva' },
+  { value: 'media-library', label: 'Image library' },
   { value: 'meta', label: 'Instagram and Facebook' },
   { value: 'maintenance', label: 'Maintenance' },
 ]
@@ -36,6 +38,7 @@ export function SettingsPage() {
       {tab === 'ai' && <AiPanel />}
       {tab === 'linkedin' && <LinkedInPanel />}
       {tab === 'canva' && <CanvaPanel />}
+      {tab === 'media-library' && <MediaLibraryPanel />}
       {tab === 'meta' && <MetaPanel />}
       {tab === 'maintenance' && <MaintenancePanel />}
     </>

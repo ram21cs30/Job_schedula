@@ -5,7 +5,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 import { api, LONG } from './client'
 import type {
   Analytics, AuthStatus, AutomationSettings, AISettings, AIProviderInfo, CanvaState, CollectResult, CreatedJob, CsvResult, DiscoveryRun,
-  DiscoverySettings, DuplicatePair, Job, JobFilters, JobInput, JobUpdate, LinkedInState, MaintenanceStats,
+  DiscoverySettings, DuplicatePair, Job, JobFilters, JobInput, JobUpdate, LinkedInState, MaintenanceStats, MediaLibraryImage,
   ManualMetrics, MetaCheck, MetaDiscovery, MetaState, Overview, PublishNowResult, Post, PostFilters, PublishedPost, QueueEntry, ScheduleSettings, SettingsMap,
   SettingsOptions, StyleInfo,
 } from './types'
@@ -33,6 +33,7 @@ export const qk = {
   telegram: ['settings', 'telegram'] as const,
   meta: ['settings', 'meta'] as const,
   maintenance: ['maintenance'] as const,
+  mediaLibrary: ['settings', 'media-library'] as const,
 }
 
 /**
@@ -430,6 +431,29 @@ export function useRemoveCanvaTemplate() {
       qc.setQueryData(qk.canva, state)
       refresh(qc, 'settings')
     },
+  })
+}
+
+export const useMediaLibrary = () =>
+  useQuery({ queryKey: qk.mediaLibrary, queryFn: () => api.get<MediaLibraryImage[]>('/api/media-library') })
+
+export function useUploadLibraryImage() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (file: File) => {
+      const form = new FormData()
+      form.append('file', file)
+      return api.upload<MediaLibraryImage>('/api/media-library', form)
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.mediaLibrary }),
+  })
+}
+
+export function useRemoveLibraryImage() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api.delete(`/api/media-library/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.mediaLibrary }),
   })
 }
 

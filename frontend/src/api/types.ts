@@ -374,6 +374,12 @@ export interface CanvaState {
   can_login: boolean
 }
 
+export interface MediaLibraryImage {
+  id: number
+  filename: string
+  url: string
+}
+
 export interface MetaState {
   token_set: boolean
   app_secret_set: boolean

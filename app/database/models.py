@@ -300,6 +300,17 @@ class CanvaBrandTemplate(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
+class MediaLibraryImage(Base):
+    """Your own background photo, reused at random for post cards when Canva is not set up."""
+
+    __tablename__ = "media_library_images"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    path: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
 class SystemSetting(Base):
     """Key/value settings edited from the dashboard (keywords, schedule, limits ...)."""
 

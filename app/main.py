@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import analytics, auth, canva_auth, errors, jobs, posts, published, queue, settings_api, system
+from app.api import analytics, auth, canva_auth, errors, jobs, media_library, posts, published, queue, settings_api, system
 from app.config import get_settings
 from app.database.session import init_db
 from app.utils.logger import setup_logging
@@ -41,7 +41,7 @@ errors.register(app)
 app.include_router(system.public)  # login: open to everyone
 for router in (
     system.router, jobs.router, posts.router, queue.router, published.router,
-    analytics.router, settings_api.router,
+    analytics.router, settings_api.router, media_library.router,
 ):
     app.include_router(router)  # every route here needs the dashboard password, when one is set
 app.include_router(auth.router)  # LinkedIn login pages opened in the browser

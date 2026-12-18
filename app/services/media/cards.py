@@ -4,7 +4,9 @@ The text on a card comes only from saved job data, never from the AI.
 Cards are drawn from local HTML with Chromium. JavaScript and network access are switched off.
 """
 
+import base64
 import html
+import mimetypes
 import random
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -80,12 +82,23 @@ def _title_class(text: str) -> str:
     return "long" if len(text) > 48 else "mid" if len(text) > 28 else ""
 
 
-def build_html(card: Card, template: str, size: str = "square") -> str:
+def _image_data_uri(path: Path) -> str:
+    mime = mimetypes.guess_type(path.name)[0] or "image/png"
+    return f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode()}"
+
+
+def build_html(card: Card, template: str, size: str = "square", background: Path | None = None) -> str:
     if template not in THEMES:
         raise ValueError(f"Unknown template '{template}'. Use one of {THEME_NAMES}")
     width, height = SIZES[size]
     bg, panel, text, muted, accent = THEMES[template]
     scale = 1.0 if size == "square" else 0.62
+    decoration = f'body:before{{content:"";position:absolute;right:-{int(160*scale)}px;top:-{int(160*scale)}px;width:{int(520*scale)}px;height:{int(520*scale)}px;border-radius:50%;background:{panel}}}'
+    if background is not None:
+        # A real photo, darkened at the bottom so the overlaid text stays readable.
+        bg = f"linear-gradient(180deg, rgba(0,0,0,.12), rgba(0,0,0,.8)), url('{_image_data_uri(background)}') center/cover no-repeat"
+        panel, text, muted = "rgba(255,255,255,.18)", "#ffffff", "#e4e8f0"
+        decoration = ""
 
     if card.roles:
         rows = "".join(
@@ -107,8 +120,7 @@ html,body{{width:{width}px;height:{height}px}}
 body{{font-family:'Segoe UI',Arial,sans-serif;background:{bg};color:{text};
   padding:{int(84*scale)}px;display:flex;flex-direction:column;justify-content:space-between;
   position:relative;overflow:hidden}}
-body:before{{content:"";position:absolute;right:-{int(160*scale)}px;top:-{int(160*scale)}px;
-  width:{int(520*scale)}px;height:{int(520*scale)}px;border-radius:50%;background:{panel}}}
+{decoration}
 .tag{{display:inline-block;align-self:flex-start;background:{accent};color:#111;
   font-weight:700;letter-spacing:.08em;text-transform:uppercase;
   padding:{int(12*scale)}px {int(26*scale)}px;border-radius:999px;font-size:{int(30*scale)}px;position:relative}}
@@ -146,14 +158,16 @@ def chromium_available() -> bool:
         return False
 
 
-def render_card(card: Card, out_path: Path, template: str, size: str = "square") -> Path:
+def render_card(
+    card: Card, out_path: Path, template: str, size: str = "square", background: Path | None = None
+) -> Path:
     """Draw the card to a PNG file and return its path."""
     from playwright.sync_api import sync_playwright
 
     width, height = SIZES[size]
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    page_html = build_html(card, template, size)
+    page_html = build_html(card, template, size, background)
     with sync_playwright() as p:
         browser = p.chromium.launch()
         try:

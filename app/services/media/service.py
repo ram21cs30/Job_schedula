@@ -11,7 +11,7 @@ from app.config import get_settings
 from app.database.models import GeneratedPost, Job
 from app.services.ai_content.posts import EDITABLE, PostLockedError
 from app.services.canva.generator import generate_post_media
-from app.services.media import cards
+from app.services.media import cards, library
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +62,10 @@ def attach_image(
         )
     ]
     chosen = template or cards.pick_template(recent, rng)
-    path = cards.render_card(card, Path(media_dir) / f"post_{post.id}_{chosen}.png", chosen, size)
+    background = library.pick_random_image(session)
+    path = cards.render_card(
+        card, Path(media_dir) / f"post_{post.id}_{chosen}.png", chosen, size, background
+    )
     post.image_path = str(path)
     post.image_alt = cards.alt_text(card)[:500]
     session.flush()
