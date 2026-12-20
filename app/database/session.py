@@ -79,11 +79,28 @@ def _ensure_new_columns(engine: Engine) -> None:
                     conn.execute(text(f"ALTER TABLE {table} DROP COLUMN {name}"))
 
 
+def _ensure_partial_queue_index(engine: Engine) -> None:
+    """Postgres needs its own copy of the active-post unique index (see models.py): a table
+    that already existed before postgresql_where was added still has the old, non-partial
+    version, which wrongly blocks scheduling a post again once it has any cancelled or failed
+    entry. Replacing it is always safe: the partial index allows a superset of what the old,
+    stricter one did."""
+    if engine.dialect.name != "postgresql":
+        return
+    with engine.begin() as conn:
+        conn.execute(text("DROP INDEX IF EXISTS uq_queue_active_post"))
+        conn.execute(text(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_queue_active_post ON scheduled_posts (post_id) "
+            "WHERE status IN ('scheduled','publishing')"
+        ))
+
+
 def init_db(engine: Engine | None = None) -> None:
     """Create any missing tables and columns. Safe to run many times. Never drops data."""
     engine = engine or get_engine()
     Base.metadata.create_all(engine)
     _ensure_new_columns(engine)
+    _ensure_partial_queue_index(engine)
 
 
 @contextmanager

@@ -194,9 +194,13 @@ class ScheduledPost(Base):
             name="ck_queue_status",
         ),
         # A post can wait in the queue only once at a time, so it cannot be published twice.
+        # Needs both dialect keywords: sqlite_where alone leaves Postgres with a plain (non-
+        # partial) unique index, which then blocks scheduling a post again forever after its
+        # first schedule entry is merely cancelled or has failed.
         Index(
             "uq_queue_active_post", "post_id", unique=True,
             sqlite_where=text("status IN ('scheduled','publishing')"),
+            postgresql_where=text("status IN ('scheduled','publishing')"),
         ),
         Index("ix_queue_due", "status", "scheduled_for"),
     )
