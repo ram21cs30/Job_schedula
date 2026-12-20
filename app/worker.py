@@ -10,6 +10,7 @@ Tasks (all times in your timezone from the schedule settings):
 """
 
 import logging
+import time
 from collections.abc import Callable
 
 from apscheduler.schedulers.base import BaseScheduler
@@ -105,15 +106,26 @@ def build_scheduler(
 
 
 def main() -> None:
+    """Nothing else restarts this process if it dies before scheduler.start() (e.g. the
+    database was briefly unreachable on container start), so retry here instead of exiting
+    for good - that would silently stop every scheduled task until the next redeploy."""
     setup_logging()
-    engine = get_engine()
-    init_db(engine)
-    scheduler = build_scheduler(engine)
-    logger.info("Worker started. Press Ctrl+C to stop.")
-    try:
-        scheduler.start()
-    except (KeyboardInterrupt, SystemExit):
-        logger.info("Worker stopped.")
+    delay = 5
+    while True:
+        try:
+            engine = get_engine()
+            init_db(engine)
+            scheduler = build_scheduler(engine)
+            logger.info("Worker started. Press Ctrl+C to stop.")
+            scheduler.start()
+            return
+        except (KeyboardInterrupt, SystemExit):
+            logger.info("Worker stopped.")
+            return
+        except Exception:
+            logger.exception("Worker crashed before starting; retrying in %ss", delay)
+            time.sleep(delay)
+            delay = min(delay * 2, 60)
 
 
 if __name__ == "__main__":
