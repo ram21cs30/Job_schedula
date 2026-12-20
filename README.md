@@ -43,7 +43,6 @@ Windows 11, Python 3.12, Node.js 20+, Git, [Ollama](https://ollama.com) with a m
 py -3.12 -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python -m playwright install chromium     # for image cards
 copy .env.example .env                    # then edit .env
 python scripts/generate_key.py            # paste the line into .env
 python scripts/init_db.py                 # creates data/app.db (safe to repeat)

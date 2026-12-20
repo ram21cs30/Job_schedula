@@ -14,11 +14,6 @@ RUN pip install --no-cache-dir --upgrade pip
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
-# libatomic1: the Playwright driver's Node binary needs it on Debian slim images.
-# Chromium itself is the local image-card fallback (used only when Canva is not set up or fails).
-RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
-    && rm -rf /var/lib/apt/lists/* \
-    && python -m playwright install --with-deps chromium
 
 COPY . .
 COPY --from=frontend /frontend/dist ./frontend/dist

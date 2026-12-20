@@ -12,7 +12,7 @@ Last updated: 2026-11-30. Tests: 437 Python (unit and API), 46 real-browser, 88 
 | 4 Manual jobs | Validation, add, edit, safe delete, CSV import, REST endpoints | tests |
 | 5 Discovery | Greenhouse, Lever and RSS adapters. Filters, duplicate detection (link, company+title+location, repost, updated listing), expiry, link check (public addresses only), retry, rate limit, per-source isolation, duplicate review | tests plus **live** read of real Greenhouse boards |
 | 6 AI content | 7 styles plus roundup, rotating CTAs, hashtags, fact check, regenerate, edit, approve, reject, one live post per job and platform | tests plus live runs with the real model |
-| 6b Images | 5 themes, HTML to PNG with Chromium (no network, JS off), alt text, rotation | tests plus viewed output |
+| 6b Images | 5 themes, drawn straight to PNG with Pillow (no browser, low memory), alt text, rotation | tests plus viewed output |
 | 7 Dashboard | Overview, Job Finder, Add Job, AI Content, Post Queue, Published, Analytics, Settings. Optional password | Streamlit AppTest (not yet looked at in a real browser) |
 | 8 Scheduler | Slots, days, timezone, daily limit, minimum gap, queue, reschedule, cancel, atomic claim, retry with backoff, crash recovery, manual publish | tests |
 | 9 LinkedIn | OAuth, encrypted tokens, Page lookup, text and image posts, error classification, little-text escaping | tests with **mocked HTTP only** |

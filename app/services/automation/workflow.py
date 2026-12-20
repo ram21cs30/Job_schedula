@@ -183,7 +183,7 @@ def run_cycle(
     if settings.auto_generate and provider is not None:
         try:
             if images_available is None:
-                images_available = cards.chromium_available() if settings.make_images else False
+                images_available = cards.fonts_ready() if settings.make_images else False
             with get_session(engine) as session:
                 auto_approved = draft_posts(
                     session, provider, settings, config.repost_after_days, now, result,

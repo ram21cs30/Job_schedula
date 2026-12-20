@@ -23,7 +23,7 @@ const CARDS: { key: keyof Overview['counts']; label: string; to: string }[] = [
 const SERVICES: { key: keyof Overview['services']; label: string; hint: string }[] = [
   { key: 'ollama', label: 'Local AI (Ollama)', hint: 'Writes the posts' },
   { key: 'worker', label: 'Background worker', hint: 'Finds jobs and publishes on time' },
-  { key: 'images', label: 'Image cards', hint: 'Needs Chromium' },
+  { key: 'images', label: 'Image cards', hint: 'Draws post images' },
   { key: 'linkedin_connected', label: 'LinkedIn', hint: 'Direct publishing' },
   { key: 'instagram', label: 'Instagram', hint: 'Direct publishing' },
   { key: 'facebook', label: 'Facebook Page', hint: 'Direct publishing' },

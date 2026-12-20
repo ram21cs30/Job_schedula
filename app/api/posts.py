@@ -16,7 +16,7 @@ from app.services.ai_content import posts
 from app.services.ai_content.settings import provider_from_settings
 from app.services.ai_content.styles import STYLES
 from app.services.media import service as media_service
-from app.services.media.cards import chromium_available
+from app.services.media.cards import fonts_ready
 from app.services.scheduling import publishing
 
 router = APIRouter(prefix="/api/posts", tags=["posts"], dependencies=[Depends(auth_guard)])
@@ -154,8 +154,8 @@ def mark_published(post_id: int, body: MarkPublishedBody | None = None, engine: 
 
 @router.post("/{post_id}/image", response_model=PostOut)
 def create_image(post_id: int, engine: Engine = Depends(get_engine)):
-    if not chromium_available():
-        raise posts.PostError("Image cards need Chromium. Run: python -m playwright install chromium")
+    if not fonts_ready():
+        raise posts.PostError("Image cards need the bundled font file at app/assets/fonts/Inter.ttf.")
     with get_session(engine) as s:
         return post_out(s, media_service.attach_image(s, post_id))
 

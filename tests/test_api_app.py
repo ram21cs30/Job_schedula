@@ -12,7 +12,6 @@ from app.database.models import GeneratedPost, Job, PublishedPost
 from app.database.session import get_engine, get_session, init_db, make_engine
 from app.main import app
 from app.services import heartbeat
-from app.services.media import cards
 from tests.test_posts import FakeProvider, data
 
 
@@ -202,7 +201,6 @@ def test_styles_list(api):
     assert len(styles) == 8 and any(s["key"] == "roundup" and not s["per_job"] for s in styles)
 
 
-@pytest.mark.skipif(not cards.chromium_available(), reason="Chromium not installed")
 def test_image_create_serve_remove(api, tmp_path, monkeypatch):
     from app.services.media import service as media_service
 

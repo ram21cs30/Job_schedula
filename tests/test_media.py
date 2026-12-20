@@ -10,8 +10,6 @@ from app.services.ai_content import posts
 from app.services.media import cards, service
 from tests.test_posts import FakeProvider, data
 
-needs_chromium = pytest.mark.skipif(not cards.chromium_available(), reason="Chromium not installed")
-
 
 def png_size(path) -> tuple[int, int]:
     raw = path.read_bytes()
@@ -19,22 +17,22 @@ def png_size(path) -> tuple[int, int]:
     return struct.unpack(">II", raw[16:24])
 
 
-def test_html_escapes_everything_from_job_data():
+def test_render_handles_special_characters_safely(tmp_path):
     evil = JobData(company="<script>alert(1)</script>", title='"><img src=x onerror=alert(1)>', skills=["<b>x</b>"])
-    html = cards.build_html(cards.card_from_job(evil, brand="<i>Brand</i>"), "midnight")
-    assert "<script>alert" not in html and "<img src=x" not in html and "<b>x</b>" not in html
-    assert "&lt;script&gt;" in html and "&lt;i&gt;Brand" in html
+    out = cards.render_card(cards.card_from_job(evil, brand="<i>Brand</i>"), tmp_path / "c.png", "midnight")
+    assert png_size(out) == (1080, 1080)
 
 
 def test_card_uses_only_supplied_facts():
     job = JobData(company="Acme", title="Dev")
-    html = cards.build_html(cards.card_from_job(job), "paper")
-    assert "Acme" in html and "Dev" in html and 'class="meta"></ul>' in html
+    texts = cards.visible_texts(cards.card_from_job(job))
+    assert "Acme" in texts and "Dev" in texts
+    assert cards.facts(cards.card_from_job(job)) == []
 
 
-def test_unknown_template_rejected():
+def test_unknown_template_rejected(tmp_path):
     with pytest.raises(ValueError):
-        cards.build_html(cards.Card(title="a", company="b"), "neon")
+        cards.render_card(cards.Card(title="a", company="b"), tmp_path / "c.png", "neon")
 
 
 def test_five_themes_and_rotation_avoids_recent():
@@ -56,14 +54,12 @@ def test_roundup_card_lists_at_most_five_roles():
     assert len(cards.card_for_roundup(many).roles) == 5
 
 
-@needs_chromium
 @pytest.mark.parametrize("size,expected", [("square", (1080, 1080)), ("landscape", (1200, 630))])
 def test_render_makes_png_of_right_size(tmp_path, size, expected):
     out = cards.render_card(cards.card_from_job(data()), tmp_path / "c.png", "emerald", size)
     assert png_size(out) == expected
 
 
-@needs_chromium
 def test_attach_image_to_post(tmp_path):
     engine = make_engine("sqlite://")
     init_db(engine)

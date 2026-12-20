@@ -16,7 +16,7 @@ from app.services.ai_content.settings import installed_ollama_models
 from app.services.job_discovery.config import DISCOVERY_KEY, DiscoveryConfig
 from app.services.job_processing import pipeline
 from app.services.linkedin import credentials, oauth
-from app.services.media.cards import chromium_available
+from app.services.media.cards import fonts_ready
 from app.services.publishers.registry import build_publishers
 from app.services.publishers.telegram import TelegramPublisher
 from app.services.scheduling import queue
@@ -25,7 +25,7 @@ from app.utils.timeutil import as_utc, now_utc
 public = APIRouter(prefix="/api/auth", tags=["auth"])
 router = APIRouter(prefix="/api", tags=["system"], dependencies=[Depends(auth_guard)])
 
-_chromium_ready = lru_cache(maxsize=1)(chromium_available)  # starting the check is slow, so remember it
+_fonts_ready = lru_cache(maxsize=1)(fonts_ready)
 
 
 class LoginBody(BaseModel):
@@ -104,7 +104,7 @@ def overview(engine: Engine = Depends(get_engine)):
         "upcoming": upcoming,
         "banners": banners,
         "services": {
-            "ollama": bool(models), "models": models, "worker": worker_ok, "images": _chromium_ready(),
+            "ollama": bool(models), "models": models, "worker": worker_ok, "images": _fonts_ready(),
             "linkedin_keys": oauth.is_configured(), "linkedin_connected": link.connected,
             "telegram": TelegramPublisher().is_configured(),
             "facebook": publishers.get("facebook", False),

@@ -103,7 +103,7 @@ def check() -> int:
     from app.services import maintenance
     from app.services.ai_content.settings import installed_ollama_models
     from app.services.linkedin import credentials, oauth
-    from app.services.media.cards import chromium_available
+    from app.services.media.cards import fonts_ready
 
     settings = get_settings()
     models = installed_ollama_models()
@@ -113,7 +113,7 @@ def check() -> int:
     print(f".env file     {'found' if (ROOT / '.env').is_file() else 'MISSING: run  copy .env.example .env  and put your settings in .env, not in .env.example'}")
     print(f"Database      {settings.database_url}  integrity: {maintenance.integrity_check(engine)}")
     print(f"Ollama        {'running, models: ' + ', '.join(models) if models else 'NOT answering'}")
-    print(f"Image cards   {'Chromium ready' if chromium_available() else 'Chromium missing (python -m playwright install chromium)'}")
+    print(f"Image cards   {'ready' if fonts_ready() else 'font missing (app/assets/fonts/Inter.ttf)'}")
     print(f"Encryption    {'key set' if settings.token_encryption_key else 'TOKEN_ENCRYPTION_KEY missing (python scripts/generate_key.py)'}")
     print(f"LinkedIn keys {'set' if oauth.is_configured() else 'not set (publishing is manual)'}")
     try:

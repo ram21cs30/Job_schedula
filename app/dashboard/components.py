@@ -114,15 +114,15 @@ def post_editor(post_id: int, *, key: str) -> None:
             st.markdown("**WhatsApp version** (WhatsApp has no posting API, so paste it yourself)")
             st.code(to_whatsapp(text), language=None, wrap_lines=True)
         i1, i2 = st.columns(2)
-        if i1.button("Create image card", key=f"{key}_img", icon=":material/image:", disabled=not cards.chromium_available()):
+        if i1.button("Create image card", key=f"{key}_img", icon=":material/image:", disabled=not cards.fonts_ready()):
             with st.spinner("Drawing the image..."):
                 c.act(lambda: _image(post_id), "Image created.")
             st.rerun()
         if snapshot["image"] and i2.button("Remove image", key=f"{key}_rmimg", icon=":material/hide_image:"):
             c.act(lambda: _remove_image(post_id))
             st.rerun()
-        if not cards.chromium_available():
-            st.caption("Image cards need Chromium: run `python -m playwright install chromium`.")
+        if not cards.fonts_ready():
+            st.caption("Image cards need the bundled font file at app/assets/fonts/Inter.ttf.")
         target = st.selectbox("Copy this post to another platform", ["telegram"], key=f"{key}_clone")
         if st.button("Create copy", key=f"{key}_clonebtn", icon=":material/content_copy:"):
             c.act(lambda: _clone(post_id, target), f"Copy for {target} created. It needs its own approval.")
