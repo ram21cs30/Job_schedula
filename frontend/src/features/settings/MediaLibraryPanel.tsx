@@ -1,6 +1,7 @@
 import { Trash2, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useMediaLibrary, useRemoveLibraryImage, useUploadLibraryImage } from '@/api/hooks'
+import { AuthImage } from '@/components/ui/AuthImage'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { ErrorState, FormError, LoadingBlock } from '@/components/ui/Feedback'
@@ -55,7 +56,7 @@ export function MediaLibraryPanel() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 12 }}>
             {data.map((img) => (
               <div key={img.id} className="stack-sm" style={{ textAlign: 'center' }}>
-                <img
+                <AuthImage
                   src={img.url} alt={img.filename}
                   style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}
                 />
