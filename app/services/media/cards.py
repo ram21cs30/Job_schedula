@@ -8,6 +8,7 @@ light on memory even on a small host (Render's free tier is 512 MB).
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
+from typing import IO
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -224,7 +225,7 @@ def _chip(
 
 
 def render_card(
-    card: Card, out_path: Path, template: str, size: str = "square", background: Path | None = None
+    card: Card, out_path: Path, template: str, size: str = "square", background: Path | IO[bytes] | None = None
 ) -> Path:
     """Draw the card to a PNG file and return its path."""
     if template not in THEMES:

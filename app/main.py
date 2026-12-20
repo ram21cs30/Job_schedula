@@ -23,7 +23,7 @@ API_PREFIXES = ("api/", "auth/", "docs", "openapi.json", "redoc", "health")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    init_db()  # safe on every start: only adds tables that are missing
+    init_db()  # safe on every start: only adds tables and columns that are missing
     yield
 
 

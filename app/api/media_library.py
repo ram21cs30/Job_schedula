@@ -1,9 +1,7 @@
 """Your own background photos, reused at random for post cards. See app/services/media/library.py."""
 
-from pathlib import Path
-
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy import Engine
 
 from app.api.security import auth_guard
@@ -46,8 +44,8 @@ def remove_image(image_id: int, engine: Engine = Depends(get_engine)):
 def get_image_file(image_id: int, engine: Engine = Depends(get_engine)):
     with get_session(engine) as s:
         row = s.get(library.MediaLibraryImage, image_id)
-        path = Path(row.path).resolve() if row else None
-    root = library.LIBRARY_DIR.resolve()
-    if path is None or not path.is_file() or root not in path.parents:
-        raise HTTPException(status_code=404, detail="Image not found.")
-    return FileResponse(path, headers={"Cache-Control": "private, max-age=3600"})
+        if row is None:
+            raise HTTPException(status_code=404, detail="Image not found.")
+        return Response(
+            row.data, media_type=row.content_type, headers={"Cache-Control": "private, max-age=3600"}
+        )

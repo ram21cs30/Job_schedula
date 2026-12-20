@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -301,13 +302,18 @@ class CanvaBrandTemplate(Base):
 
 
 class MediaLibraryImage(Base):
-    """Your own background photo, reused at random for post cards when Canva is not set up."""
+    """Your own background photo, reused at random for post cards when Canva is not set up.
+
+    The bytes live in this row, not on disk: Render's free tier wipes local files on every
+    deploy, so a saved file path would go stale the next time this service redeploys.
+    """
 
     __tablename__ = "media_library_images"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     filename: Mapped[str] = mapped_column(String(255))
-    path: Mapped[str] = mapped_column(String(500))
+    content_type: Mapped[str] = mapped_column(String(100), default="image/png")
+    data: Mapped[bytes] = mapped_column(LargeBinary)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 

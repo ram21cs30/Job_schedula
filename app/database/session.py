@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -49,9 +49,41 @@ def get_engine() -> Engine:
     return make_engine(get_settings().database_url)
 
 
+# Columns added to, or dropped from, an existing table after its first release. create_all()
+# only adds whole new tables, so a table that already exists in production needs this instead.
+_NEW_COLUMNS: dict[str, list[tuple[str, str]]] = {
+    "media_library_images": [("content_type", "VARCHAR(100)"), ("data", "BLOB")],
+}
+_DROPPED_COLUMNS: dict[str, list[str]] = {
+    "media_library_images": ["path"],  # used to be a local file path; now a NOT NULL leftover
+}
+
+
+def _ensure_new_columns(engine: Engine) -> None:
+    inspector = inspect(engine)
+    is_sqlite = engine.dialect.name == "sqlite"
+    for table, columns in _NEW_COLUMNS.items():
+        if table not in inspector.get_table_names():
+            continue
+        existing = {c["name"] for c in inspector.get_columns(table)}
+        for name, ddl_type in columns:
+            if name in existing:
+                continue
+            sql_type = "BYTEA" if ddl_type == "BLOB" and not is_sqlite else ddl_type
+            with engine.begin() as conn:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}"))
+        existing = {c["name"] for c in inspector.get_columns(table)}
+        for name in _DROPPED_COLUMNS.get(table, []):
+            if name in existing:
+                with engine.begin() as conn:
+                    conn.execute(text(f"ALTER TABLE {table} DROP COLUMN {name}"))
+
+
 def init_db(engine: Engine | None = None) -> None:
-    """Create any missing tables. Safe to run many times. Never drops data."""
-    Base.metadata.create_all(engine or get_engine())
+    """Create any missing tables and columns. Safe to run many times. Never drops data."""
+    engine = engine or get_engine()
+    Base.metadata.create_all(engine)
+    _ensure_new_columns(engine)
 
 
 @contextmanager
