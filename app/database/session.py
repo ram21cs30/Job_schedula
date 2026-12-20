@@ -38,7 +38,10 @@ def make_engine(url: str) -> Engine:
             url, poolclass=StaticPool, connect_args={"check_same_thread": False}
         )
     else:
-        engine = create_engine(url)
+        # Small pool: this app runs single-concurrency (API + one worker process), and the
+        # default pool (5 + 10 overflow) just holds idle Postgres connections for no benefit
+        # on a 512MB host. pool_recycle avoids reusing a connection Neon's free tier closed.
+        engine = create_engine(url, pool_size=2, max_overflow=3, pool_recycle=300)
     if url.startswith("sqlite"):
         event.listen(engine, "connect", _enable_sqlite_foreign_keys)
     return engine

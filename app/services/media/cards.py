@@ -159,6 +159,7 @@ def _scrim(size: tuple[int, int], top_alpha: float = 0.12, bottom_alpha: float =
 def _cover_fit(img: Image.Image, size: tuple[int, int]) -> Image.Image:
     """Resize and centre-crop a photo to fill size exactly, like CSS background-size:cover."""
     width, height = size
+    img.draft("RGB", (width * 2, height * 2))  # lets a large JPEG decode straight to a smaller size
     img = img.convert("RGB")
     src_w, src_h = img.size
     scale = max(width / src_w, height / src_h)
